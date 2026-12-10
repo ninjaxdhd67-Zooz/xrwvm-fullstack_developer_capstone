@@ -1,4 +1,5 @@
 import json
+import logging
 from datetime import date
 from functools import wraps
 from urllib.parse import quote
@@ -15,6 +16,9 @@ from requests import RequestException
 
 from .models import CarMake, CarModel
 from .restapis import analyze_review_sentiments, get_request, post_review
+
+
+logger = logging.getLogger(__name__)
 
 
 def payload(view):
@@ -41,6 +45,7 @@ def service(view):
         try:
             return view(*args, **kwargs)
         except (RequestException, ValueError):
+            logger.exception("Dealership service request failed")
             return response(502, message="A dealership service is temporarily unavailable.")
     return wrapped
 

@@ -52,12 +52,17 @@ jobs:
           fi
       - name: Start services and verify API responses
         working-directory: server
+        env:
+          backend_url: http://127.0.0.1:3030
+          sentiment_analyzer_url: http://127.0.0.1:5050
+          NO_PROXY: 127.0.0.1,localhost
+          no_proxy: 127.0.0.1,localhost
         run: |
           node database/app.js > express.log 2>&1 &
           python djangoapp/microservices/app.py > sentiment.log 2>&1 &
           PYTHONUNBUFFERED=1 python manage.py runserver 127.0.0.1:8000 --noreload > django.log 2>&1 &
           trap 'cat express.log sentiment.log django.log' EXIT
-          for url in http://127.0.0.1:3030/ http://127.0.0.1:5050/ http://127.0.0.1:8000/; do
+          for url in http://127.0.0.1:3030/fetchDealers http://127.0.0.1:5050/analyze/Fantastic http://127.0.0.1:8000/djangoapp/get_dealers; do
             curl --silent --show-error --fail --retry 20 --retry-delay 1 --retry-connrefused "$url" > /dev/null
           done
           export DEMO_PASSWORD=$(python -c 'import secrets; print(secrets.token_urlsafe(24))')
