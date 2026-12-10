@@ -1,93 +1,37 @@
-import React, { useState,useEffect } from 'react';
-import { useParams } from 'react-router-dom';
-import "./Dealers.css";
-import "../assets/style.css";
-import positive_icon from "../assets/positive.png"
-import neutral_icon from "../assets/neutral.png"
-import negative_icon from "../assets/negative.png"
-import review_icon from "../assets/reviewbutton.png"
-import Header from '../Header/Header';
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { api } from "../../api";
 
-const Dealer = () => {
-
-
-  const [dealer, setDealer] = useState({});
-  const [reviews, setReviews] = useState([]);
-  const [unreviewed, setUnreviewed] = useState(false);
-  const [postReview, setPostReview] = useState(<></>)
-
-  let curr_url = window.location.href;
-  let root_url = curr_url.substring(0,curr_url.indexOf("dealer"));
-  let params = useParams();
-  let id =params.id;
-  let dealer_url = root_url+`djangoapp/dealer/${id}`;
-  let reviews_url = root_url+`djangoapp/reviews/dealer/${id}`;
-  let post_review = root_url+`postreview/${id}`;
-  
-  const get_dealer = async ()=>{
-    const res = await fetch(dealer_url, {
-      method: "GET"
-    });
-    const retobj = await res.json();
-    
-    if(retobj.status === 200) {
-      let dealerobjs = Array.from(retobj.dealer)
-      setDealer(dealerobjs[0])
-    }
-  }
-
-  const get_reviews = async ()=>{
-    const res = await fetch(reviews_url, {
-      method: "GET"
-    });
-    const retobj = await res.json();
-    
-    if(retobj.status === 200) {
-      if(retobj.reviews.length > 0){
-        setReviews(retobj.reviews)
-      } else {
-        setUnreviewed(true);
-      }
-    }
-  }
-
-  const senti_icon = (sentiment)=>{
-    let icon = sentiment === "positive"?positive_icon:sentiment==="negative"?negative_icon:neutral_icon;
-    return icon;
-  }
-
+export default function Dealer({ username }) {
+  const { id } = useParams();
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
   useEffect(() => {
-    get_dealer();
-    get_reviews();
-    if(sessionStorage.getItem("username")) {
-      setPostReview(<a href={post_review}><img src={review_icon} style={{width:'10%',marginLeft:'10px',marginTop:'10px'}} alt='Post Review'/></a>)
-
-      
-    }
-  },[]);  
-
-
-return(
-  <div style={{margin:"20px"}}>
-      <Header/>
-      <div style={{marginTop:"10px"}}>
-      <h1 style={{color:"grey"}}>{dealer.full_name}{postReview}</h1>
-      <h4  style={{color:"grey"}}>{dealer['city']},{dealer['address']}, Zip - {dealer['zip']}, {dealer['state']} </h4>
-      </div>
-      <div class="reviews_panel">
-      {reviews.length === 0 && unreviewed === false ? (
-        <text>Loading Reviews....</text>
-      ):  unreviewed === true? <div>No reviews yet! </div> :
-      reviews.map(review => (
-        <div className='review_panel'>
-          <img src={senti_icon(review.sentiment)} className="emotion_icon" alt='Sentiment'/>
-          <div className='review'>{review.review}</div>
-          <div className="reviewer">{review.name} {review.car_make} {review.car_model} {review.car_year}</div>
-        </div>
-      ))}
-    </div>  
-  </div>
-)
+    let active = true;
+    setResult(null);
+    setError("");
+    Promise.all([api("dealer/" + id), api("reviews/dealer/" + id)]).then(
+      ([detail, reviewData]) => { if (active) setResult({ dealer: detail.dealer[0], reviews: reviewData.reviews }); }
+    ).catch(err => { if (active) setError(err.message); });
+    return () => { active = false; };
+  }, [id]);
+  if (error) return <p className="alert alert-danger" role="alert">{error}</p>;
+  if (!result) return <p role="status">Loading dealer details…</p>;
+  const { dealer, reviews } = result;
+  return (
+    <>
+      <section className="hero mb-4">
+        <h1 className="h2">{dealer.full_name}</h1>
+        <p>{dealer.address}, {dealer.city}, {dealer.state} {dealer.zip}</p>
+        {username && <Link className="btn btn-light mt-3" to={"/postreview/" + id}>Post Review</Link>}
+      </section>
+      <h2 className="h4 mb-3">Customer reviews</h2>
+      {!reviews.length && <p>No reviews yet.</p>}
+      {reviews.map(review => <article className="review-card mb-3" key={review.id}>
+        <h3 className="h6">{review.name}</h3>
+        <p className="mb-2">{review.review}</p>
+        <small>{review.car_make} {review.car_model} {review.car_year} · {review.sentiment}</small>
+      </article>)}
+    </>
+  );
 }
-
-export default Dealer

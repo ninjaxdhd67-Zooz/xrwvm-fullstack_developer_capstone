@@ -1,0 +1,35 @@
+services:
+  mongo:
+    image: mongo:7.0
+    volumes:
+      - dealership_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping:1})"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  backend:
+    build: ./server/database
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/dealershipsDB
+    depends_on:
+      mongo:
+        condition: service_healthy
+  sentiment:
+    build: ./server/djangoapp/microservices
+  web:
+    build: ./server
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      backend_url: http://backend:3030
+      sentiment_analyzer_url: http://sentiment:5050
+      DJANGO_DB_PATH: /data/db.sqlite3
+    volumes:
+      - web_data:/data
+    depends_on:
+      - backend
+      - sentiment
+volumes:
+  dealership_data:
+  web_data:

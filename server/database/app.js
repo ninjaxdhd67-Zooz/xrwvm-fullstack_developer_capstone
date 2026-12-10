@@ -1,104 +1,58 @@
 const express = require('express');
 const mongoose = require('mongoose');
-const fs = require('fs');
-const  cors = require('cors')
-const app = express()
-const port = 3030;
+const Dealership = require('./dealership');
+const Review = require('./review');
+const { dealerships } = require('./data/dealerships.json');
+const { reviews } = require('./data/reviews.json');
 
-app.use(cors())
-app.use(require('body-parser').urlencoded({ extended: false }));
+const app = express();
+app.use(express.json({ limit: '32kb' }));
+const handle = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 
-const reviews_data = JSON.parse(fs.readFileSync("reviews.json", 'utf8'));
-const dealerships_data = JSON.parse(fs.readFileSync("dealerships.json", 'utf8'));
+app.get('/', (req, res) => res.json({ status: 'ready' }));
+app.get('/fetchDealers/:state?', handle(async (req, res) => {
+  const state = req.params.state;
+  const filter = state && state !== 'All' ? { state } : {};
+  res.json(await Dealership.find(filter).sort({ id: 1 }).select('-_id -__v').lean());
+}));
+app.get('/fetchDealer/:id', handle(async (req, res) => {
+  res.json(await Dealership.find({ id: req.params.id }).select('-_id -__v').lean());
+}));
+app.get('/fetchReviews/dealer/:id', handle(async (req, res) => {
+  res.json(await Review.find({ dealership: req.params.id }).sort({ id: -1 }).select('-_id -__v').lean());
+}));
+app.post('/insert_review', handle(async (req, res) => {
+  const nextId = await mongoose.connection.collection('counters').findOneAndUpdate(
+    { _id: 'review' }, { $inc: { value: 1 } }, { returnDocument: 'after' }
+  );
+  const { name, dealership, review, purchase, purchase_date, car_make, car_model, car_year, sentiment } = req.body;
+  res.status(201).json(await Review.create({
+    id: nextId.value, name, dealership, review, purchase, purchase_date, car_make, car_model, car_year, sentiment
+  }));
+}));
+app.use((error, req, res, next) => {
+  const invalid = error.name === 'ValidationError' || error.name === 'CastError' || error.status === 400;
+  if (!invalid) console.error(error);
+  res.status(invalid ? 400 : 500).json({ error: invalid ? 'Invalid request data' : 'Database request failed' });
+});
 
-mongoose.connect("mongodb://mongo_db:27017/",{'dbName':'dealershipsDB'});
-
-
-const Reviews = require('./review');
-
-const Dealerships = require('./dealership');
-
-try {
-  Reviews.deleteMany({}).then(()=>{
-    Reviews.insertMany(reviews_data['reviews']);
-  });
-  Dealerships.deleteMany({}).then(()=>{
-    Dealerships.insertMany(dealerships_data['dealerships']);
-  });
-  
-} catch (error) {
-  res.status(500).json({ error: 'Error fetching documents' });
+async function start() {
+  await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/dealershipsDB');
+  for (const [Model, data] of [[Dealership, dealerships], [Review, reviews]]) {
+    await Model.init();
+    await Model.bulkWrite(data.map(record => ({
+      updateOne: { filter: { id: record.id }, update: { $setOnInsert: record }, upsert: true }
+    })));
+  }
+  const latest = await Review.findOne().sort({ id: -1 }).lean();
+  await mongoose.connection.collection('counters').updateOne(
+    { _id: 'review' }, { $max: { value: latest.id } }, { upsert: true }
+  );
+  const port = process.env.PORT || 3030;
+  app.listen(port, '0.0.0.0', () => console.log(`Dealership API listening on port ${port}`));
 }
 
-
-// Express route to home
-app.get('/', async (req, res) => {
-    res.send("Welcome to the Mongoose API")
-});
-
-// Express route to fetch all reviews
-app.get('/fetchReviews', async (req, res) => {
-  try {
-    const documents = await Reviews.find();
-    res.json(documents);
-  } catch (error) {
-    res.status(500).json({ error: 'Error fetching documents' });
-  }
-});
-
-// Express route to fetch reviews by a particular dealer
-app.get('/fetchReviews/dealer/:id', async (req, res) => {
-  try {
-    const documents = await Reviews.find({dealership: req.params.id});
-    res.json(documents);
-  } catch (error) {
-    res.status(500).json({ error: 'Error fetching documents' });
-  }
-});
-
-// Express route to fetch all dealerships
-app.get('/fetchDealers', async (req, res) => {
-//Write your code here
-});
-
-// Express route to fetch Dealers by a particular state
-app.get('/fetchDealers/:state', async (req, res) => {
-//Write your code here
-});
-
-// Express route to fetch dealer by a particular id
-app.get('/fetchDealer/:id', async (req, res) => {
-//Write your code here
-});
-
-//Express route to insert review
-app.post('/insert_review', express.raw({ type: '*/*' }), async (req, res) => {
-  data = JSON.parse(req.body);
-  const documents = await Reviews.find().sort( { id: -1 } )
-  let new_id = documents[0]['id']+1
-
-  const review = new Reviews({
-		"id": new_id,
-		"name": data['name'],
-		"dealership": data['dealership'],
-		"review": data['review'],
-		"purchase": data['purchase'],
-		"purchase_date": data['purchase_date'],
-		"car_make": data['car_make'],
-		"car_model": data['car_model'],
-		"car_year": data['car_year'],
-	});
-
-  try {
-    const savedReview = await review.save();
-    res.json(savedReview);
-  } catch (error) {
-		console.log(error);
-    res.status(500).json({ error: 'Error inserting review' });
-  }
-});
-
-// Start the Express server
-app.listen(port, () => {
-  console.log(`Server is running on http://localhost:${port}`);
+start().catch(error => {
+  console.error(error);
+  process.exit(1);
 });

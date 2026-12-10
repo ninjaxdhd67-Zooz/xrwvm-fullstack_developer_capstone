@@ -1,0 +1,86 @@
+name: Cars Dealership CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7.0
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Python dependencies
+        run: pip install -r server/requirements.txt -r server/djangoapp/microservices/requirements.txt
+      - name: Build React frontend
+        working-directory: server/frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Install Express dependencies
+        working-directory: server/database
+        run: npm ci --no-audit --no-fund
+      - name: Check Django and load vehicle inventory
+        working-directory: server
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check
+          python manage.py migrate --noinput
+          python manage.py seed_cars
+      - name: Start services and verify API responses
+        working-directory: server
+        run: |
+          node database/app.js > express.log 2>&1 &
+          python djangoapp/microservices/app.py > sentiment.log 2>&1 &
+          python manage.py runserver 127.0.0.1:8000 --noreload > django.log 2>&1 &
+          trap 'cat express.log sentiment.log django.log' EXIT
+          for url in http://127.0.0.1:3030/ http://127.0.0.1:5050/ http://127.0.0.1:8000/; do
+            curl --silent --show-error --fail --retry 20 --retry-delay 1 --retry-connrefused "$url" > /dev/null
+          done
+          python - <<'PY'
+          import requests
+          api = "http://127.0.0.1:8000/djangoapp/"
+          def check(path):
+              result = requests.get(api + path, timeout=10)
+              result.raise_for_status()
+              print(path, result.status_code)
+              return result.json()
+          assert len(check("get_dealers")["dealers"]) == 50
+          kansas = check("get_dealers/Kansas")["dealers"]
+          assert kansas and all(item["state"] == "Kansas" for item in kansas)
+          assert check("dealer/15")["dealer"][0]["id"] == 15
+          assert check("reviews/dealer/15")["reviews"]
+          assert check("get_cars")["CarModels"]
+          assert check("analyze/Fantastic%20services")["sentiment"] == "positive"
+          session = requests.Session()
+          session.get(api + "session", timeout=10).raise_for_status()
+          demo = {"userName": "ci-reviewer", "firstName": "Demo", "lastName": "Reviewer",
+                  "email": "ci@example.com", "password": "OnlyForCIRunner-5782"}
+          register = session.post(api + "register", json=demo,
+                                  headers={"X-CSRFToken": session.cookies["csrftoken"]}, timeout=10)
+          assert register.status_code == 201, register.text
+          print("register", register.status_code)
+          logout = session.post(api + "logout", headers={"X-CSRFToken": session.cookies["csrftoken"]}, timeout=10)
+          assert logout.json()["status"] == "Logged out"
+          print("logout", logout.status_code)
+          login = session.post(api + "login", json=demo,
+                              headers={"X-CSRFToken": session.cookies["csrftoken"]}, timeout=10)
+          assert login.json()["status"] == "Authenticated"
+          print("login", login.status_code)
+          PY

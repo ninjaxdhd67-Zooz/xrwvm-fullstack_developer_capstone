@@ -1,74 +1,33 @@
-import React, { useState } from 'react';
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { api } from "../../api";
 
-import "./Login.css";
-import Header from '../Header/Header';
-
-const Login = ({ onClose }) => {
-
-  const [userName, setUserName] = useState("");
-  const [password, setPassword] = useState("");
-  const [open,setOpen] = useState(true)
-
-  let login_url = window.location.origin+"/djangoapp/login";
-
-  const login = async (e) => {
-    e.preventDefault();
-
-    const res = await fetch(login_url, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-            "userName": userName,
-            "password": password
-        }),
-    });
-    
-    const json = await res.json();
-    if (json.status != null && json.status === "Authenticated") {
-        sessionStorage.setItem('username', json.userName);
-        setOpen(false);        
+export default function Login({ setUsername }) {
+  const navigate = useNavigate();
+  const [error, setError] = useState("");
+  async function signIn(event) {
+    event.preventDefault();
+    try {
+      const fields = Object.fromEntries(new FormData(event.currentTarget));
+      const result = await api("login", { method: "POST", body: JSON.stringify(fields) });
+      setUsername(result.userName);
+      navigate("/");
+    } catch (err) {
+      setError(err.message);
     }
-    else {
-      alert("The user could not be authenticated.")
-    }
-};
-
-  if (!open) {
-    window.location.href = "/";
-  };
-  
-
+  }
   return (
-    <div>
-      <Header/>
-    <div onClick={onClose}>
-      <div
-        onClick={(e) => {
-          e.stopPropagation();
-        }}
-        className='modalContainer'
-      >
-          <form className="login_panel" style={{}} onSubmit={login}>
-              <div>
-              <span className="input_field">Username </span>
-              <input type="text"  name="username" placeholder="Username" className="input_field" onChange={(e) => setUserName(e.target.value)}/>
-              </div>
-              <div>
-              <span className="input_field">Password </span>
-              <input name="psw" type="password"  placeholder="Password" className="input_field" onChange={(e) => setPassword(e.target.value)}/>            
-              </div>
-              <div>
-              <input className="action_button" type="submit" value="Login"/>
-              <input className="action_button" type="button" value="Cancel" onClick={()=>setOpen(false)}/>
-              </div>
-              <a className="loginlink" href="/register">Register Now</a>
-          </form>
-      </div>
-    </div>
-    </div>
+    <form className="form-panel mx-auto" onSubmit={signIn}>
+      <h1 className="h3">Log in</h1>
+      {error && <p className="alert alert-danger" role="alert">{error}</p>}
+      <label className="form-label w-100">Username
+        <input className="form-control" name="userName" autoComplete="username" required />
+      </label>
+      <label className="form-label w-100">Password
+        <input className="form-control" name="password" type="password" autoComplete="current-password" required />
+      </label>
+      <button type="submit" className="btn btn-success me-3 mt-2">Login</button>
+      <Link to="/register">Register</Link>
+    </form>
   );
-};
-
-export default Login;
+}

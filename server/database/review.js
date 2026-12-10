@@ -6,6 +6,7 @@ const reviews = new Schema({
 	id: {
     type: Number,
     required: true,
+    unique: true,
 	},
 	name: {
     type: String,
@@ -35,6 +36,7 @@ const reviews = new Schema({
     type: String,
     required: true
   },
+  sentiment: { type: String },
   car_year: {
     type: Number,
     required: true

@@ -1,38 +1,16 @@
-.App {
-  text-align: center;
-}
-
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
-  }
-}
-
-.App-header {
-  background-color: #282c34;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(10px + 2vmin);
-  color: white;
-}
-
-.App-link {
-  color: #61dafb;
-}
-
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
+:root { --ink: #15243a; --brand: #125c55; --canvas: #f4f7f7; }
+body { color: var(--ink); background: var(--canvas); }
+.site-nav { background: #122a32; color: white; }
+.site-nav a { color: white; text-decoration: none; }
+.site-nav a:hover { text-decoration: underline; }
+.site-nav .brand { font-size: 1.35rem; font-weight: 700; }
+.hero { background: #123f43; color: white; padding: 1.65rem 2rem; border-radius: 1rem; }
+.hero p { margin: .45rem 0 0; color: #dfedeb; }
+.table th { vertical-align: middle; }
+.table td { vertical-align: middle; }
+.table a { color: var(--brand); font-weight: 600; }
+.form-panel { max-width: 40rem; background: white; border: 1px solid #dae3e2; border-radius: 1rem; padding: 1.5rem; }
+.review-card { background: white; border: 1px solid #dae3e2; border-radius: .65rem; padding: 1rem; }
+.review-card p { white-space: pre-wrap; }
+.btn-success { background: var(--brand); border-color: var(--brand); }
+@media (max-width: 575px) { .hero { padding: 1.25rem; } }

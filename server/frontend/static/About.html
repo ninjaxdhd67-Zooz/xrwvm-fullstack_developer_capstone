@@ -1,68 +1,58 @@
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-  <!-- Link the style sheet here -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/static/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/company.css">
+  <title>About Us | Cars Dealership</title>
 </head>
-<div>
-  <nav class="navbar navbar-expand-lg navbar-light" style="background-color:darkturquoise; height: 1in;">
-    <div class="container-fluid">
-      <h2 style="padding-right: 5%;">Dealerships</h2>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarText" aria-controls="navbarText" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="navbarText">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-          <li class="nav-item">
-            <a class="nav-link" style="font-size: larger;" aria-current="page" href="/">Home</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link active" style="font-size: larger;" href="/about">About Us</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" style="font-size: larger;" href="/contact">Contact Us</a>
-          </li>
-        </ul>
+<body>
+  <header class="company-header">
+    <nav class="container d-flex flex-wrap align-items-center py-3" aria-label="Main">
+      <a class="brand me-3" href="/">Cars Dealership</a>
+      <a class="nav-link text-white" href="/">Home</a><a class="nav-link text-white active fw-bold" href="/about" aria-current="page">About Us</a><a class="nav-link text-white" href="/contact">Contact Us</a>
+    </nav>
+  </header>
+  <main class="container py-5">
+    <h1>About Us</h1>
+    <p class="lead">Cars Dealership helps shoppers find a nearby branch, compare vehicles and read customer reviews before visiting.</p>
+    <h2 class="h4 mt-4">Meet the team</h2>
+    <p>The roles and contact details below are examples for this capstone.</p>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <article class="card h-100">
+          <img class="card-img-top team-photo" src="https://images.unsplash.com/photo-1560250097-0b93528c311a?w=640&amp;h=440&amp;fit=crop&amp;crop=faces&amp;auto=format" alt="Illustrative team portrait">
+          <div class="card-body">
+            <h3 class="h5">Jordan Ellis</h3>
+            <p class="fw-bold">General Manager</p>
+            <p>Jordan oversees dealership operations and helps local teams deliver a consistent customer experience.</p>
+            <a href="mailto:jordan.ellis@example.com">jordan.ellis@example.com</a>
+          </div>
+        </article>
       </div>
-    </div>
-  </nav>
-  
-    <div class="card" style="width: 80%;margin: auto; margin-top:5%;">
-      <div class="banner" name="about-header">
-      <!-- Insert header information here -->
+      <div class="col-md-4">
+        <article class="card h-100">
+          <img class="card-img-top team-photo" src="https://images.unsplash.com/photo-1580489944761-15a19d654956?w=640&amp;h=440&amp;fit=crop&amp;crop=faces&amp;auto=format" alt="Illustrative team portrait">
+          <div class="card-body">
+            <h3 class="h5">Morgan Chen</h3>
+            <p class="fw-bold">Sales Director</p>
+            <p>Morgan helps customers compare vehicles and trains advisors on how to explain pricing and financing options.</p>
+            <a href="mailto:morgan.chen@example.com">morgan.chen@example.com</a>
+          </div>
+        </article>
       </div>
-      <div style="display: flex;flex-direction: row; margin:auto">
-      <div class="card" style="width: 30%;">
-        <img class="card-img-top" src="/static/person.png" alt="Card image">
-        <div class="card-body">
-          <p class="title">Person1</p>
-          <p>Person1 Title</p>
-          <p class="card-text">Some text that explains the person1 in about 2 short sentences</p>
-          <p>person1@example.com</p>
-        </div>
-      </div>
-
-      <div class="card" style="width: 30%;">
-        <img class="card-img-top" src="/static/person.png" alt="Card image">
-        <div class="card-body">
-          <p class="title">Person2</p>
-          <p>Person2 Title</p>
-          <p class="card-text">Some text that explains the person2 in about 2 short sentences</p>
-          <p>person2@example.com</p>
-        </div>
-      </div>
-
-      <div class="card" style="width: 30%;">
-        <img class="card-img-top" src="/static/person.png" alt="Card image">
-        <div class="card-body">
-          <p class="title">Person3</p>
-          <p>Person3 Title</p>
-          <p class="card-text">Some text that explains the person3 in about 2 short sentences</p>
-          <p>person3@example.com</p>
-        </div>
-      </div>
-    </div>
-    </div>
-    </div>
-    
-</div>
-
+      <div class="col-md-4">
+        <article class="card h-100">
+          <img class="card-img-top team-photo" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=640&amp;h=440&amp;fit=crop&amp;crop=faces&amp;auto=format" alt="Illustrative team portrait">
+          <div class="card-body">
+            <h3 class="h5">Alex Rivera</h3>
+            <p class="fw-bold">Customer Experience Lead</p>
+            <p>Alex answers post-sale questions and works with branch teams to respond to customer feedback.</p>
+            <a href="mailto:alex.rivera@example.com">alex.rivera@example.com</a>
+          </div>
+        </article>
+      </div></div>
+  </main>
+</body>
 </html>
