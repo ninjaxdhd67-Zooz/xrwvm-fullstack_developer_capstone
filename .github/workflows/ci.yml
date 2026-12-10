@@ -43,17 +43,27 @@ jobs:
           python manage.py makemigrations --check
           python manage.py migrate --noinput
           python manage.py seed_cars
+      - name: Install browser evidence tools
+        run: |
+          python -m pip install playwright
+          if ! command -v import >/dev/null || ! command -v xvfb-run >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y imagemagick xvfb xauth
+          fi
       - name: Start services and verify API responses
         working-directory: server
         run: |
           node database/app.js > express.log 2>&1 &
           python djangoapp/microservices/app.py > sentiment.log 2>&1 &
-          python manage.py runserver 127.0.0.1:8000 --noreload > django.log 2>&1 &
+          PYTHONUNBUFFERED=1 python manage.py runserver 127.0.0.1:8000 --noreload > django.log 2>&1 &
           trap 'cat express.log sentiment.log django.log' EXIT
           for url in http://127.0.0.1:3030/ http://127.0.0.1:5050/ http://127.0.0.1:8000/; do
             curl --silent --show-error --fail --retry 20 --retry-delay 1 --retry-connrefused "$url" > /dev/null
           done
+          export DEMO_PASSWORD=$(python -c 'import secrets; print(secrets.token_urlsafe(24))')
+          export DEMO_ROOT_PASSWORD=$(python -c 'import secrets; print(secrets.token_urlsafe(24))')
           python - <<'PY'
+          import os
           import requests
           api = "http://127.0.0.1:8000/djangoapp/"
           def check(path):
@@ -71,7 +81,7 @@ jobs:
           session = requests.Session()
           session.get(api + "session", timeout=10).raise_for_status()
           demo = {"userName": "ci-reviewer", "firstName": "Demo", "lastName": "Reviewer",
-                  "email": "ci@example.com", "password": "OnlyForCIRunner-5782"}
+                  "email": "ci@example.com", "password": os.environ["DEMO_PASSWORD"]}
           register = session.post(api + "register", json=demo,
                                   headers={"X-CSRFToken": session.cookies["csrftoken"]}, timeout=10)
           assert register.status_code == 201, register.text
@@ -84,3 +94,11 @@ jobs:
           assert login.json()["status"] == "Authenticated"
           print("login", login.status_code)
           PY
+          PYTHONPATH=. xvfb-run -a -s "-screen 0 1280x900x24" python scripts/capture_evidence.py
+      - name: Upload capstone evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cars-dealership-evidence
+          path: server/evidence/
+          if-no-files-found: ignore
