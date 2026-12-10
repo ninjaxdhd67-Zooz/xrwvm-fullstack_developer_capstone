@@ -81,9 +81,9 @@ def registration(request, data):
     user = get_user_model()(username=username, first_name=first_name, last_name=last_name, email=email)
     try:
         validate_email(email)
-        user.full_clean()
         validate_password(data["password"], user)
         user.set_password(data["password"])
+        user.full_clean()
         user.save()
     except ValidationError as error:
         return response(400, message=" ".join(error.messages))
