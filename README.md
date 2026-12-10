@@ -1,4 +1,4 @@
-# Cars Dealership
+# Cars Dealership — fullstack_developer_capstone
 
 Cars Dealership is a full-stack capstone for browsing U.S. dealership branches,
 filtering by state, creating a customer account, and reading or posting reviews.

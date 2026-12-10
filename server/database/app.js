@@ -31,6 +31,7 @@ app.post('/insert_review', handle(async (req, res) => {
   }));
 }));
 app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
   const invalid = error.name === 'ValidationError' || error.name === 'CastError' || error.status === 400;
   if (!invalid) console.error(error);
   res.status(invalid ? 400 : 500).json({ error: invalid ? 'Invalid request data' : 'Database request failed' });

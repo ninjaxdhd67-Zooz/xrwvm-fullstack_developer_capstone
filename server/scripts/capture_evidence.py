@@ -6,6 +6,7 @@ import shlex
 import subprocess
 
 import django
+from django.contrib.auth import get_user_model
 from playwright.sync_api import expect, sync_playwright
 
 evidence = Path("evidence")
@@ -17,7 +18,6 @@ password = os.environ["DEMO_PASSWORD"]
 root_password = os.environ["DEMO_ROOT_PASSWORD"]
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "djangoproj.settings")
 django.setup()
-from django.contrib.auth import get_user_model
 
 get_user_model().objects.create_superuser("root", "", root_password)
 
@@ -36,16 +36,17 @@ def record(name, endpoint, args=(), command=None):
 
 cookies = ("-b", str(cookie_jar), "-c", str(cookie_jar))
 curl("-c", str(cookie_jar), api + "session")
-login = json.dumps({"userName": "ci-reviewer", "password": password})
+login = json.dumps({"userName": "haikal-demo", "password": password})
 result = record("loginuser", "login", (*cookies, "-H", "Content-Type: application/json",
                 "-H", "X-CSRFToken: " + csrf(), "--data", login),
                 'curl -fsS -b "$COOKIE_JAR" -c "$COOKIE_JAR" -H "Content-Type: application/json" '
-                '-H "X-CSRFToken: $CSRF_TOKEN" --data "$LOGIN_JSON" ' + api + "login")
+                '-H "X-CSRFToken: $CSRF_TOKEN" --data ' + shlex.quote(login) + " " + api + "login")
 assert result["status"] == "Authenticated"
-result = record("logoutuser", "logout", (*cookies, "-X", "POST", "-H", "X-CSRFToken: " + csrf()),
-                'curl -fsS -b "$COOKIE_JAR" -c "$COOKIE_JAR" -X POST '
+result = record("logoutuser", "logout", (*cookies, "-X", "GET", "-H", "X-CSRFToken: " + csrf()),
+                'curl -fsS -b "$COOKIE_JAR" -c "$COOKIE_JAR" -X GET '
                 '-H "X-CSRFToken: $CSRF_TOKEN" ' + api + "logout")
-assert result == {"userName": "ci-reviewer", "status": "Logged out"}
+assert result == {"userName": "", "status": "Logged out"}
+assert json.loads(curl("-b", str(cookie_jar), api + "session"))["userName"] == ""
 assert record("getdealerreviews", "reviews/dealer/15")["reviews"]
 assert len(record("getalldealers", "get_dealers")["dealers"]) == 50
 assert record("getdealerbyid", "dealer/15")["dealer"][0]["id"] == 15
@@ -86,10 +87,10 @@ with sync_playwright() as pw:
     expect(page.get_by_role("columnheader", name="Review Dealer")).to_have_count(0)
     capture(page, "get_dealers")
     page.get_by_role("link", name="Login").click()
-    page.get_by_label("Username").fill("ci-reviewer")
+    page.get_by_label("Username").fill("haikal-demo")
     page.get_by_label("Password").fill(password)
     page.get_by_role("button", name="Login").click()
-    expect(page.get_by_text("ci-reviewer", exact=True)).to_be_visible()
+    expect(page.get_by_text("haikal-demo", exact=True)).to_be_visible()
     expect(page.get_by_role("columnheader", name="Review Dealer")).to_be_visible()
     capture(page, "get_dealers_loggedin")
     page.get_by_label("Filter by state").select_option("Kansas")
@@ -108,7 +109,9 @@ with sync_playwright() as pw:
     expect(page.get_by_label("Car year")).not_to_have_value("")
     capture(page, "dealership_review_submission")
     page.get_by_role("button", name="Post Review").click()
-    expect(page.get_by_text(review, exact=True)).to_be_visible()
+    posted_review = page.get_by_role("article").filter(has_text=review)
+    expect(posted_review.get_by_role("heading", name="Haikal Ariff")).to_be_visible()
+    expect(posted_review.get_by_role("img", name="positive sentiment")).to_be_visible()
     capture(page, "added_review")
     page.goto(base + "/register")
     for field in ("Username", "First Name", "Last Name", "Email", "Password"):

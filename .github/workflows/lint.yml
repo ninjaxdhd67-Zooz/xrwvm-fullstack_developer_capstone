@@ -1,0 +1,42 @@
+name: Lint
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  python-lint:
+    name: Python Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Dependencies
+        run: python -m pip install ruff==0.11.13
+      - name: Run Linter
+        run: ruff check server
+  javascript-lint:
+    name: JavaScript Lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server/frontend
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Run Linter
+        run: |
+          npx --no-install eslint src --ext .js,.jsx --max-warnings 0
+          npx --no-install eslint ../database/*.js --no-eslintrc --env node,es2022 --rule 'no-undef:error' --rule 'no-unused-vars:error' --max-warnings 0
+          echo "JavaScript lint passed."

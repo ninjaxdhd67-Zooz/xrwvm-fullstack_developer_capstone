@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../../api";
+import positiveIcon from "../assets/positive.png";
+import neutralIcon from "../assets/neutral.png";
+import negativeIcon from "../assets/negative.png";
+
+const sentimentIcons = {
+  positive: positiveIcon,
+  neutral: neutralIcon,
+  negative: negativeIcon,
+};
 
 export default function Dealer({ username }) {
   const { id } = useParams();
@@ -30,7 +39,13 @@ export default function Dealer({ username }) {
       {reviews.map(review => <article className="review-card mb-3" key={review.id}>
         <h3 className="h6">{review.name}</h3>
         <p className="mb-2">{review.review}</p>
-        <small>{review.car_make} {review.car_model} {review.car_year} · {review.sentiment}</small>
+        <div className="d-flex align-items-center gap-2">
+          {sentimentIcons[review.sentiment] && (
+            <img src={sentimentIcons[review.sentiment]} alt={review.sentiment + " sentiment"}
+                 width="28" height="28" />
+          )}
+          <small>{review.car_make} {review.car_model} {review.car_year} · {review.sentiment}</small>
+        </div>
       </article>)}
     </>
   );

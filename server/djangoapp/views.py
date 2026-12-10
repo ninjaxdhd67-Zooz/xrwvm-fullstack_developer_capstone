@@ -4,14 +4,17 @@ from datetime import date
 from functools import wraps
 from urllib.parse import quote
 
+from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import IntegrityError
 from django.http import JsonResponse
+from django.utils.crypto import constant_time_compare
+from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from requests import RequestException
 
 from .models import CarMake, CarModel
@@ -65,11 +68,17 @@ def login_user(request, data):
     return JsonResponse({"userName": user.get_username(), "status": "Authenticated"})
 
 
-@require_POST
+@never_cache
+@require_http_methods(["GET", "POST"])
 def logout_request(request):
-    username = request.user.get_username()
+    # Django checks CSRF on POST. Require a matching token for the lab's GET client too.
+    if request.method == "GET" and request.user.is_authenticated:
+        token = request.headers.get("X-CSRFToken")
+        cookie = request.COOKIES.get(settings.CSRF_COOKIE_NAME, "")
+        if not token or not constant_time_compare(token, cookie):
+            return response(403, message="A valid CSRF token is required.")
     logout(request)
-    return JsonResponse({"userName": username, "status": "Logged out"})
+    return JsonResponse({"userName": "", "status": "Logged out"})
 
 
 @payload
